@@ -276,7 +276,11 @@ const saveLangs = () => store.set("langs", [src.value, dst.value]);
 $("go").onclick = translate;
 input.addEventListener("input", updateCount);
 input.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); translate(); } });
-src.onchange = dst.onchange = saveLangs;
+/* Dil değişince eski dildeki sonuç ekranda kalmasın (yoksa "değiştir" yanlış metni kutuya taşır) */
+src.onchange = dst.onchange = () => {
+  saveLangs();
+  if (!result.classList.contains("placeholder")) show("Çeviri burada görünecek.", "placeholder");
+};
 $("swap").onclick = () => {
   [src.value, dst.value] = [dst.value, src.value];
   if (!result.classList.contains("placeholder") && !result.classList.contains("error")) { input.value = result.textContent; show("Çeviri burada görünecek.", "placeholder"); updateCount(); }
@@ -285,7 +289,7 @@ $("swap").onclick = () => {
 $("clear").onclick = () => { input.value = ""; updateCount(); show("Çeviri burada görünecek.", "placeholder"); input.focus(); };
 $("clearHist").onclick = () => { history = []; store.set("hist", history); renderHist(); };
 $("copy").onclick = () => {
-  if (result.classList.contains("placeholder")) return;
+  if (result.classList.contains("placeholder") || result.classList.contains("error")) return;
   const done = () => { $("status").textContent = "Kopyalandı"; setTimeout(() => $("status").textContent = "", 1500); };
   if (window.Android?.copy) { window.Android.copy(result.textContent); done(); return; }
   navigator.clipboard?.writeText(result.textContent).then(done).catch(() => {
@@ -294,6 +298,8 @@ $("copy").onclick = () => {
   });
 };
 
+/* Örnek İngilizce cümle yalnızca ilk açılışta; sonra kayıtlı kaynak dille uyuşmayabilir */
+if (saved || history.length) input.value = "";
 updateCount(); renderHist();
-if (!history.length) show("Şöyle olacak: \"Bilgi güçtür.\" Çevir'e basarak deneyin.", "placeholder");
+if (!history.length && input.value) show("Şöyle olacak: \"Bilgi güçtür.\" Çevir'e basarak deneyin.", "placeholder");
 </script>
